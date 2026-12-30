@@ -66,10 +66,11 @@ const { addToCart } = useCart();
           </label>
 
           <select
-            value={cutStyle}
-            onChange={(e) => setCutStyle(e.target.value)}
-            className="w-full mt-1 p-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-teal-500"
-          >
+  disabled={!fish.inStock}
+  value={cutStyle}
+  onChange={(e) => setCutStyle(e.target.value)}
+  className="w-full mt-1 p-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-teal-500 disabled:bg-slate-100 disabled:opacity-50"
+>
             {cutStyles.map((style) => (
               <option key={style} value={style}>
                 {style}
@@ -79,41 +80,52 @@ const { addToCart } = useCart();
         </div>
 
         {/* Quantity and Add button */}
-        <div className="flex items-center justify-between gap-2 pt-2">
+  {/* Quantity and Add button */}
+<div className="flex items-center justify-between gap-2 pt-2">
 
-          <div className="flex items-center gap-3 border border-slate-200 rounded-lg px-2 py-2">
-            <button
-              disabled={quantity <= 1}
-              onClick={() => setQuantity((q) => q - 1)}
-              className="disabled:opacity-30"
-            >
-              <Minus size={16} />
-            </button>
+  {/* Quantity Controls */}
+  <div
+    className={`flex items-center gap-3 border border-slate-200 rounded-lg px-2 py-2 ${
+      !fish.inStock ? "opacity-40" : ""
+    }`}
+  >
 
-            <span className="font-semibold text-sm">
-              {quantity}
-            </span>
+    <button
+      disabled={!fish.inStock || quantity <= 1}
+      onClick={() => setQuantity((q) => q - 1)}
+      className="disabled:opacity-30"
+    >
+      <Minus size={16} />
+    </button>
 
-            <button
-              onClick={() => setQuantity((q) => q + 1)}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
+    <span className="font-semibold text-sm">
+      {quantity}
+    </span>
 
-          <button
-  disabled={!fish.inStock}
-  onClick={() => {
-    addToCart(fish, quantity, cutStyle);
-    setQuantity(1);
-  }}
-  className="flex-1 flex items-center justify-center gap-2 bg-[#082f49] hover:bg-teal-700 disabled:bg-slate-300 text-white rounded-lg py-2.5 text-sm font-semibold"
->
-  <ShoppingCart size={16} />
-  Add to Order
-</button>
+    <button
+      disabled={!fish.inStock}
+      onClick={() => setQuantity((q) => q + 1)}
+      className="disabled:opacity-30"
+    >
+      <Plus size={16} />
+    </button>
 
-        </div>
+  </div>
+
+  {/* Add to Cart */}
+  <button
+    disabled={!fish.inStock}
+    onClick={() => {
+      addToCart(fish, quantity, cutStyle);
+      setQuantity(1);
+    }}
+    className="flex-1 flex items-center justify-center gap-2 bg-[#082f49] hover:bg-teal-700 disabled:bg-slate-300 text-white rounded-lg py-2.5 text-sm font-semibold"
+  >
+    <ShoppingCart size={16} />
+    Add to Order
+  </button>
+
+</div>
       </div>
     </div>
   );

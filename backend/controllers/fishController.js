@@ -1,6 +1,30 @@
 import mongoose from "mongoose";
 import Fish from "../models/Fish.js";
 
+
+const allowedFields = [
+  "name",
+  "subtitle",
+  "localName",
+  "category",
+  "price",
+  "unit",
+  "emoji",
+  "tag",
+  "inStock",
+];
+
+const getAllowedFishData = (body) => {
+  const data = {};
+
+  allowedFields.forEach((field) => {
+    if (Object.hasOwn(body, field)) {
+      data[field] = body[field];
+    }
+  });
+
+  return data;
+};
 // GET all fish
 export const getAllFish = async (req, res) => {
   try {
@@ -55,13 +79,16 @@ export const getFishById = async (req, res) => {
 // CREATE fish
 export const createFish = async (req, res) => {
   try {
-    const fish = await Fish.create(req.body);
+    const fishData = getAllowedFishData(req.body);
+
+    const fish = await Fish.create(fishData);
 
     res.status(201).json({
       success: true,
       message: "Fish created successfully",
       data: fish,
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -82,9 +109,18 @@ export const updateFish = async (req, res) => {
       });
     }
 
+    const updateData = getAllowedFishData(req.body);
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields provided.",
+      });
+    }
+
     const fish = await Fish.findByIdAndUpdate(
       id,
-      req.body,
+      updateData,
       {
         new: true,
         runValidators: true,
@@ -103,6 +139,7 @@ export const updateFish = async (req, res) => {
       message: "Fish updated successfully",
       data: fish,
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,

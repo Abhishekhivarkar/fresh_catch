@@ -1,17 +1,51 @@
 import { useState } from "react";
+import { Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { Fish, LockKeyhole, Mail } from "lucide-react";
-import { Link } from "react-router-dom";
+
+import { useAuth } from "../../context/AuthContext";
 
 function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = (e) => {
+  const { admin, loading, login } = useAuth();
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const from = location.state?.from || "/admin/dashboard";
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (admin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    alert(
-      "Admin authentication will be connected with the backend."
-    );
+    setError("");
+    setSubmitting(true);
+
+    try {
+      await login(email, password);
+      navigate(from, { replace: true });
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+        "Unable to login. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -75,15 +109,32 @@ function AdminLogin() {
             </div>
           </div>
 
+          {error && (
+            <p className="bg-red-50 text-red-600 text-sm p-3 rounded-lg">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full bg-[#082f49] hover:bg-teal-700 text-white py-3 rounded-xl font-semibold transition"
+            disabled={submitting}
+            className="w-full bg-[#082f49] hover:bg-teal-700 disabled:opacity-60 text-white py-3 rounded-xl font-semibold transition"
           >
-            Login to Dashboard
+            {submitting ? "Logging in..." : "Login to Dashboard"}
           </button>
 
         </form>
-
+<div className="text-center mt-5">
+  <p className="text-sm text-slate-500">
+    New administrator?{" "}
+    <Link
+      to="/admin/register"
+      className="text-teal-700 font-semibold hover:underline"
+    >
+      Register Admin
+    </Link>
+  </p>
+</div>
         <div className="text-center mt-6">
           <Link
             to="/"
@@ -92,10 +143,6 @@ function AdminLogin() {
             ← Back to Website
           </Link>
         </div>
-
-        <p className="text-xs text-center text-slate-400 mt-5">
-          Authorized shop administrators only.
-        </p>
 
       </div>
     </div>

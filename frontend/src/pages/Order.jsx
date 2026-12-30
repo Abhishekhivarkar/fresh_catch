@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, ShoppingBag } from "lucide-react";
-
+import { getSettings } from "../services/settingsService";
+import defaultSettings from "../data/defaultSettings";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import CartItem from "../components/cart/CartItem";
 import CustomerDetails from "../components/cart/CustomerDetails";
 import { useCart } from "../context/CartContext";
-
+import { validateOrder } from "../services/orderService";
 function Order() {
   const { cartItems, cartCount, cartTotal } = useCart();
 
@@ -18,32 +19,59 @@ function Order() {
     preferredTime: "",
   });
 
-  const handleCheckout = () => {
-    if (!customer.name.trim()) {
-      alert("Please enter your name.");
-      return;
-    }
+  const [shopSettings, setShopSettings] = useState(defaultSettings);
+const [checkoutLoading, setCheckoutLoading] = useState(false);
 
-    if (
-      customer.orderType === "Delivery" &&
-      !customer.address.trim()
-    ) {
-      alert("Please enter your delivery address.");
-      return;
+useEffect(() => {
+  const fetchShopSettings = async () => {
+    try {
+      const data = await getSettings();
+      setShopSettings(data);
+    } catch (error) {
+      console.error("Shop settings fetch failed:", error);
     }
+  };
 
-    const itemsMessage = cartItems
+  fetchShopSettings();
+}, []);
+
+const handleCheckout = async () => {
+  if (!customer.name.trim()) {
+    alert("Please enter your name.");
+    return;
+  }
+
+  if (
+    customer.orderType === "Delivery" &&
+    !customer.address.trim()
+  ) {
+    alert("Please enter your delivery address.");
+    return;
+  }
+
+  try {
+    setCheckoutLoading(true);
+
+    const orderItems = cartItems.map((item) => ({
+      fishId: item.id,
+      quantity: item.quantity,
+      cutStyle: item.cutStyle,
+    }));
+
+    const verifiedOrder = await validateOrder(orderItems);
+
+    const itemsMessage = verifiedOrder.items
       .map(
         (item, index) =>
           `${index + 1}. ${item.name}\n` +
           `   Cut: ${item.cutStyle}\n` +
           `   Quantity: ${item.quantity} × ${item.unit}\n` +
-          `   Price: ₹${item.price * item.quantity}`
+          `   Price: ₹${item.subtotal}`
       )
       .join("\n\n");
 
     const message = `
-Hello Fresh Catch Fish Mart!
+Hello ${shopSettings.shopName}!
 
 I would like to place an order.
 
@@ -52,26 +80,37 @@ Customer Name: ${customer.name}
 ORDER DETAILS:
 ${itemsMessage}
 
-Total Items: ${cartCount}
-Estimated Total: ₹${cartTotal}
+Total Items: ${verifiedOrder.totalItems}
+Verified Total: ₹${verifiedOrder.total}
 
 Order Type: ${customer.orderType}
-${customer.orderType === "Delivery"
-  ? `Address: ${customer.address}`
-  : ""}
+${
+  customer.orderType === "Delivery"
+    ? `Address: ${customer.address}`
+    : ""
+}
 
 Preferred Time: ${customer.preferredTime || "To be discussed"}
 
 Please confirm my order.
     `.trim();
 
-    const whatsappNumber = "919284857711";
-
     const whatsappUrl =
-      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      `https://wa.me/${shopSettings.whatsappNumber}?text=${encodeURIComponent(message)}`;
 
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-  };
+
+  } catch (error) {
+    alert(
+      error.response?.data?.message ||
+      "Unable to verify your order. Please try again."
+    );
+  } finally {
+    setCheckoutLoading(false);
+  }
+};
+
+
 
   return (
     <>
@@ -181,12 +220,13 @@ Please confirm my order.
                 </p>
 
                 <button
-                  onClick={handleCheckout}
-                  className="w-full mt-5 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold transition"
-                >
-                  <MessageCircle size={20} />
-                  Order on WhatsApp
-                </button>
+  onClick={handleCheckout}
+  disabled={checkoutLoading}
+  className="w-full mt-5 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 rounded-xl font-bold transition"
+>
+  <MessageCircle size={20} />
+  {checkoutLoading ? "Verifying Order..." : "Order on WhatsApp"}
+</button>
 
               </div>
             </div>

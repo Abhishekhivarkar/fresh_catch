@@ -65,6 +65,7 @@ export const adminLogin = async (req, res) => {
         id: admin._id,
         email: admin.email,
         role: admin.role,
+        token:token
       },
     });
 
@@ -113,4 +114,82 @@ export const adminLogout = (req, res) => {
     success: true,
     message: "Admin logged out successfully.",
   });
+};
+
+
+
+export const registerAdmin = async (req, res) => {
+  try {
+    const { email, password, secret } = req.body;
+
+    // Check registration secret configuration
+    if (!process.env.ADMIN_REGISTER_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Admin registration is not configured.",
+      });
+    }
+
+    // Verify secret
+    if (
+      typeof secret !== "string" ||
+      secret !== process.env.ADMIN_REGISTER_SECRET
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid admin secret.",
+      });
+    }
+
+    // Validate input
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      password.length < 12
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid email and password of at least 12 characters are required.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingAdmin = await Admin.findOne({
+      email: normalizedEmail,
+    });
+
+    if (existingAdmin) {
+      return res.status(409).json({
+        success: false,
+        message: "Admin with this email already exists.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const admin = await Admin.create({
+      email: normalizedEmail,
+      password: hashedPassword,
+      role: "admin",
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Admin registered successfully.",
+      data: {
+        id: admin._id,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    console.error("Admin registration error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to register admin.",
+    });
+  }
 };

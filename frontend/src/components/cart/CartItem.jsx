@@ -5,9 +5,22 @@ import { useCart } from "../../context/CartContext";
 function CartItem({ item }) {
   const { updateQuantity, removeFromCart } = useCart();
 
+  const portionWeight = Number(item.portionWeightGrams || 0);
+  const quantity = Number(item.quantity || 1);
+
+  const totalWeight = portionWeight * quantity;
+
+  const itemTotal =
+    item.itemTotal != null
+      ? Number(item.itemTotal)
+      : (
+          Number(item.pricePerKg || 0) *
+          totalWeight
+        ) / 1000;
+
   const formatWeight = (grams) => {
     return grams >= 1000
-      ? `${Number(grams / 1000).toFixed(2)} kg`
+      ? `${(grams / 1000).toFixed(2)} kg`
       : `${grams} g`;
   };
 
@@ -23,7 +36,9 @@ function CartItem({ item }) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <span className="text-4xl">{item.emoji || "🐟"}</span>
+          <span className="text-4xl">
+            {item.emoji || "🐟"}
+          </span>
         )}
       </div>
 
@@ -61,21 +76,22 @@ function CartItem({ item }) {
         </p>
 
         <p className="text-xs text-slate-500 mt-1">
-          Weight per item: {formatWeight(item.portionWeightGrams)}
+          Weight per item: {formatWeight(portionWeight)}
         </p>
 
         {/* Quantity and Price */}
         <div className="flex justify-between items-center mt-3 gap-2">
 
           <div className="flex items-center gap-3 border rounded-lg px-2 py-1.5">
+
             <button
-              disabled={item.quantity <= 1}
+              disabled={quantity <= 1}
               onClick={() =>
                 updateQuantity(
                   item.fishId,
                   item.cutStyle,
-                  item.portionWeightGrams,
-                  item.quantity - 1
+                  portionWeight,
+                  quantity - 1
                 )
               }
               className="disabled:opacity-30"
@@ -84,7 +100,7 @@ function CartItem({ item }) {
             </button>
 
             <span className="text-sm font-semibold">
-              {item.quantity}
+              {quantity}
             </span>
 
             <button
@@ -92,22 +108,23 @@ function CartItem({ item }) {
                 updateQuantity(
                   item.fishId,
                   item.cutStyle,
-                  item.portionWeightGrams,
-                  item.quantity + 1
+                  portionWeight,
+                  quantity + 1
                 )
               }
             >
               <Plus size={14} />
             </button>
+
           </div>
 
           <div className="text-right">
             <p className="text-xs text-slate-500">
-              {formatWeight(item.quantityGrams)} total
+              {formatWeight(totalWeight)} total
             </p>
 
             <p className="font-bold text-teal-700">
-              ₹{item.itemTotal.toFixed(2)}
+              ₹{itemTotal.toFixed(2)}
             </p>
           </div>
 

@@ -24,11 +24,26 @@ export function AuthProvider({ children }) {
       setLoading(false);
     }
   };
+useEffect(() => {
+  checkAuth();
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
+  const handleSessionExpired = () => {
+    setAdmin(null);
+    setLoading(false);
+  };
 
+  window.addEventListener(
+    "admin-session-expired",
+    handleSessionExpired
+  );
+
+  return () => {
+    window.removeEventListener(
+      "admin-session-expired",
+      handleSessionExpired
+    );
+  };
+}, []);
   // Login
   const login = async (email, password) => {
     const response = await api.post("/auth/login", {

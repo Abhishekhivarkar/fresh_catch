@@ -52,23 +52,26 @@ const handleCheckout = async () => {
   try {
     setCheckoutLoading(true);
 
-    const orderItems = cartItems.map((item) => ({
-      fishId: item.id,
-      quantity: item.quantity,
-      cutStyle: item.cutStyle,
-    }));
+   const orderItems = cartItems.map((item) => ({
+  fishId: item.fishId,
+  quantity: item.quantity,
+  portionWeightGrams: item.portionWeightGrams,
+  cutStyle: item.cutStyle,
+}));
 
     const verifiedOrder = await validateOrder(orderItems);
 
-    const itemsMessage = verifiedOrder.items
-      .map(
-        (item, index) =>
-          `${index + 1}. ${item.name}\n` +
-          `   Cut: ${item.cutStyle}\n` +
-          `   Quantity: ${item.quantity} × ${item.unit}\n` +
-          `   Price: ₹${item.subtotal}`
-      )
-      .join("\n\n");
+const itemsMessage = verifiedOrder.items
+  .map(
+    (item, index) =>
+      `${index + 1}. ${item.name}\n` +
+      `   Cut: ${item.cutStyle}\n` +
+      `   Weight per item: ${item.portionWeightGrams}g\n` +
+      `   Quantity: ${item.quantity}\n` +
+      `   Total Weight: ${item.totalWeightGrams}g\n` +
+      `   Price: ₹${item.subtotal.toFixed(2)}`
+  )
+  .join("\n\n");
 
     const message = `
 Hello ${shopSettings.shopName}!
@@ -168,7 +171,7 @@ Please confirm my order.
 
               {cartItems.map((item) => (
                 <CartItem
-                  key={`${item.id}-${item.cutStyle}`}
+                  key={`${item.fishId}-${item.cutStyle}-${item.portionWeightGrams}`}
                   item={item}
                 />
               ))}

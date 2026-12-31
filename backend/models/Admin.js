@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const adminSchema = new mongoose.Schema(
@@ -20,6 +21,18 @@ const adminSchema = new mongoose.Schema(
       type: String,
       enum: ["admin"],
       default: "admin",
+    },
+
+    // Refresh Token Security
+    refreshTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    refreshTokenExpiresAt: {
+      type: Date,
+      default: null,
     },
   },
   {

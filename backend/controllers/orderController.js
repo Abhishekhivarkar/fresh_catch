@@ -9,6 +9,7 @@ const allowedCutStyles = [
   "Boneless / Fillet",
 ];
 
+
 export const validateOrder = async (req, res) => {
   try {
     const { items } = req.body;
@@ -25,6 +26,8 @@ export const validateOrder = async (req, res) => {
         !mongoose.Types.ObjectId.isValid(item.fishId) ||
         !Number.isInteger(item.quantity) ||
         item.quantity < 1 ||
+        !Number.isInteger(item.portionWeightGrams) ||
+        item.portionWeightGrams < 1 ||
         !allowedCutStyles.includes(item.cutStyle)
       ) {
         return res.status(400).json({
@@ -61,14 +64,24 @@ export const validateOrder = async (req, res) => {
         });
       }
 
+      const pricePerKg =
+        Number(fish.pricePerKg) ||
+        (fish.unit === "500g"
+          ? Number(fish.price) * 2
+          : Number(fish.price));
+
+      const subtotal =
+        (pricePerKg * item.portionWeightGrams * item.quantity) / 1000;
+
       verifiedItems.push({
         fishId: fish._id,
         name: fish.name,
-        price: fish.price,
-        unit: fish.unit,
+        pricePerKg,
+        portionWeightGrams: item.portionWeightGrams,
+        totalWeightGrams: item.portionWeightGrams * item.quantity,
         quantity: item.quantity,
         cutStyle: item.cutStyle,
-        subtotal: fish.price * item.quantity,
+        subtotal,
       });
     }
 
@@ -82,7 +95,7 @@ export const validateOrder = async (req, res) => {
       message: "Order verified successfully.",
       data: {
         items: verifiedItems,
-        total,
+        total: Number(total.toFixed(2)),
         totalItems: verifiedItems.reduce(
           (sum, item) => sum + item.quantity,
           0
@@ -98,3 +111,4 @@ export const validateOrder = async (req, res) => {
     });
   }
 };
+

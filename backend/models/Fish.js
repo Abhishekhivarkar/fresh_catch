@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const fishSchema = new mongoose.Schema(
@@ -26,6 +27,12 @@ const fishSchema = new mongoose.Schema(
       enum: ["Sea Fish", "Freshwater", "Shellfish"],
     },
 
+    fishCategory: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FishCategory",
+      default: null,
+    },
+
     price: {
       type: Number,
       required: true,
@@ -38,6 +45,18 @@ const fishSchema = new mongoose.Schema(
       enum: ["500g", "1kg"],
     },
 
+    // Cloudinary image details
+    imageUrl: {
+      type: String,
+      default: "",
+    },
+
+    cloudinaryPublicId: {
+      type: String,
+      default: "",
+    },
+
+    // Fallback for older records
     emoji: {
       type: String,
       default: "🐟",
@@ -47,7 +66,10 @@ const fishSchema = new mongoose.Schema(
       type: String,
       default: "Fresh Catch",
     },
-
+pricePerKg: {
+  type: Number,
+  min: 1,
+},
     inStock: {
       type: Boolean,
       default: true,

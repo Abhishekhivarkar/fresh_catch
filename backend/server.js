@@ -8,6 +8,7 @@ import connectDB from "./config/db.js";
 import fishRoutes from "./routes/fishRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
+import fishCategoryRoutes from "./routes/fishCategoryRoutes.js";
 dotenv.config();
 
 // 1. Initialize Express
@@ -45,9 +46,11 @@ app.get("/api/health", (req, res) => {
 
 // 4. API Routes
 app.use("/api/fish", fishRoutes);
+app.use("/api/fish-categories", fishCategoryRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/settings", settingsRoutes);
+
 // 5. Start Server
 const startServer = async () => {
   try {

@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Plus, Minus, ShoppingCart } from "lucide-react";
+import { Plus, Minus, ShoppingCart, Check } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../context/CartContext";
+
 const cutStyles = [
   "Curry Cut",
   "Fry Slices",
@@ -9,26 +11,116 @@ const cutStyles = [
 ];
 
 function FishCard({ fish }) {
+  const [weight, setWeight] = useState("200");
+  const [unit, setUnit] = useState("g");
   const [quantity, setQuantity] = useState(1);
   const [cutStyle, setCutStyle] = useState("Curry Cut");
-const { addToCart } = useCart();
+  const [added, setAdded] = useState(false);
+
+  const { addToCart } = useCart();
+
+  const pricePerKg =
+    Number(fish.pricePerKg) ||
+    (fish.unit === "500g"
+      ? Number(fish.price) * 2
+      : Number(fish.price));
+
+  const weightInGrams = Number(weight) * (unit === "kg" ? 1000 : 1);
+
+  const totalWeight = weightInGrams * quantity;
+
+  const singleItemPrice = (pricePerKg * weightInGrams) / 1000;
+  const totalPrice = singleItemPrice * quantity;
+
+  const isValid =
+    Number(weight) > 0 &&
+    totalWeight <= 100000 &&
+    Number.isFinite(totalPrice);
+
+  const handleAddToCart = () => {
+    if (!isValid) return;
+
+    addToCart(fish, weightInGrams, cutStyle, quantity);
+
+    setQuantity(1);
+
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  };
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition">
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -8 }}
+      className="group bg-white rounded-2xl border border-teal-100 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-teal-500/15 hover:border-teal-300 transition-all duration-500"
+    >
 
-      {/* Fish image placeholder */}
-      <div className="h-36 bg-gradient-to-br from-sky-100 to-teal-100 flex items-center justify-center relative">
-        <span className="text-7xl">{fish.emoji}</span>
+      {/* ---------- Fish Image ---------- */}
+      <div className="h-48 bg-gradient-to-br from-cyan-200 via-teal-300 to-emerald-200 relative overflow-hidden">
 
-        <span className="absolute top-3 left-3 bg-white px-3 py-1 rounded-full text-xs font-semibold text-teal-700">
+        {fish.imageUrl || fish.fishCategory?.imageUrl ? (
+          <motion.img
+            src={fish.imageUrl || fish.fishCategory?.imageUrl}
+            alt={fish.name}
+            loading="lazy"
+            className="w-full h-full object-cover"
+            whileHover={{ scale: 1.12 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+          />
+        ) : (
+          <motion.div
+            className="w-full h-full flex items-center justify-center"
+            whileHover={{ scale: 1.15, rotate: 5 }}
+            transition={{ type: "spring", stiffness: 200 }}
+          >
+            <span className="text-7xl drop-shadow-lg">
+              {fish.emoji || "🐟"}
+            </span>
+          </motion.div>
+        )}
+
+        {/* Shine sweep on hover */}
+        <motion.div
+          initial={{ x: "-100%" }}
+          whileHover={{ x: "200%" }}
+          transition={{ duration: 0.9 }}
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
+        />
+
+        {/* Tag badge — warm coral/amber */}
+        <motion.span
+          initial={{ opacity: 0, x: -20 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+          className="absolute top-3 left-3 bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 rounded-full text-xs font-bold text-white shadow-lg shadow-orange-500/30"
+        >
           {fish.tag}
-        </span>
+        </motion.span>
+
+        {/* Out of stock overlay */}
+        <AnimatePresence>
+          {!fish.inStock && (
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-rose-900/60 backdrop-blur-[2px] flex items-center justify-center text-white font-bold text-lg"
+            >
+              Out of Stock
+            </motion.span>
+          )}
+        </AnimatePresence>
       </div>
 
-      <div className="p-4 space-y-3">
+      <div className="p-4 space-y-4">
 
-        {/* Fish details */}
+        {/* ---------- Fish Details ---------- */}
         <div>
-          <h3 className="text-lg font-bold text-[#082f49]">
+          <h3 className="text-lg font-bold text-[#082f49] group-hover:text-teal-600 transition-colors">
             {fish.name}
           </h3>
 
@@ -36,41 +128,34 @@ const { addToCart } = useCart();
             {fish.subtitle} • {fish.localName}
           </p>
 
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-teal-600/80 font-medium mt-1">
             {fish.category}
           </p>
         </div>
 
-        {/* Price */}
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xl font-bold text-teal-700">
-              ₹{fish.price}
-            </p>
-            <p className="text-xs text-slate-500">
-              per {fish.unit}
-            </p>
-          </div>
+        {/* ---------- Price ---------- */}
+        <motion.div
+          animate={{ scale: [1, 1.03, 1] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          className="inline-block"
+        >
+          <p className="text-xl font-extrabold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+            ₹{pricePerKg} / kg
+          </p>
+        </motion.div>
 
-          {!fish.inStock && (
-            <span className="text-xs font-semibold text-red-500">
-              Out of Stock
-            </span>
-          )}
-        </div>
-
-        {/* Cut style */}
+        {/* ---------- Cut Style ---------- */}
         <div>
-          <label className="text-xs font-semibold text-slate-600">
+          <label className="text-xs font-semibold text-teal-700">
             Select Cut Style
           </label>
 
           <select
-  disabled={!fish.inStock}
-  value={cutStyle}
-  onChange={(e) => setCutStyle(e.target.value)}
-  className="w-full mt-1 p-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-teal-500 disabled:bg-slate-100 disabled:opacity-50"
->
+            disabled={!fish.inStock}
+            value={cutStyle}
+            onChange={(e) => setCutStyle(e.target.value)}
+            className="w-full mt-1 p-3 rounded-xl border border-teal-100 bg-teal-50/40 outline-none focus:border-teal-500 focus:ring-2 focus:ring-cyan-200 transition disabled:bg-slate-100"
+          >
             {cutStyles.map((style) => (
               <option key={style} value={style}>
                 {style}
@@ -79,55 +164,151 @@ const { addToCart } = useCart();
           </select>
         </div>
 
-        {/* Quantity and Add button */}
-  {/* Quantity and Add button */}
-<div className="flex items-center justify-between gap-2 pt-2">
+        {/* ---------- Weight Selection ---------- */}
+        <div>
+          <label className="text-xs font-semibold text-teal-700">
+            Select Weight
+          </label>
 
-  {/* Quantity Controls */}
-  <div
-    className={`flex items-center gap-3 border border-slate-200 rounded-lg px-2 py-2 ${
-      !fish.inStock ? "opacity-40" : ""
-    }`}
-  >
+          <div className="flex gap-2 mt-1">
+            <input
+              type="number"
+              min="1"
+              step="1"
+              disabled={!fish.inStock}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              className="w-full min-w-0 p-3 rounded-xl border border-teal-100 bg-teal-50/40 outline-none focus:border-teal-500 focus:ring-2 focus:ring-cyan-200 transition disabled:bg-slate-100"
+            />
 
-    <button
-      disabled={!fish.inStock || quantity <= 1}
-      onClick={() => setQuantity((q) => q - 1)}
-      className="disabled:opacity-30"
-    >
-      <Minus size={16} />
-    </button>
+            <select
+              disabled={!fish.inStock}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              className="p-3 rounded-xl border border-teal-100 bg-teal-50/40 outline-none focus:border-teal-500 focus:ring-2 focus:ring-cyan-200 transition disabled:bg-slate-100"
+            >
+              <option value="g">Grams</option>
+              <option value="kg">KG</option>
+            </select>
+          </div>
+        </div>
 
-    <span className="font-semibold text-sm">
-      {quantity}
-    </span>
+        {/* ---------- Quantity ---------- */}
+        <div>
+          <label className="text-xs font-semibold text-teal-700">
+            Quantity
+          </label>
 
-    <button
-      disabled={!fish.inStock}
-      onClick={() => setQuantity((q) => q + 1)}
-      className="disabled:opacity-30"
-    >
-      <Plus size={16} />
-    </button>
+          <div className="flex items-center gap-4 mt-1">
+            <div className="flex items-center gap-5 border border-teal-200 bg-teal-50/50 rounded-xl px-4 py-3">
+              <motion.button
+                whileTap={{ scale: 0.85 }}
+                disabled={!fish.inStock || quantity <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="text-teal-700 disabled:opacity-30"
+              >
+                <Minus size={18} />
+              </motion.button>
 
-  </div>
+              <AnimatePresence mode="popLayout">
+                <motion.span
+                  key={quantity}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="font-bold text-sm min-w-4 text-center text-[#082f49]"
+                >
+                  {quantity}
+                </motion.span>
+              </AnimatePresence>
 
-  {/* Add to Cart */}
-  <button
-    disabled={!fish.inStock}
-    onClick={() => {
-      addToCart(fish, quantity, cutStyle);
-      setQuantity(1);
-    }}
-    className="flex-1 flex items-center justify-center gap-2 bg-[#082f49] hover:bg-teal-700 disabled:bg-slate-300 text-white rounded-lg py-2.5 text-sm font-semibold"
-  >
-    <ShoppingCart size={16} />
-    Add to Order
-  </button>
+              <motion.button
+                whileTap={{ scale: 0.85 }}
+                disabled={!fish.inStock}
+                onClick={() => setQuantity((q) => q + 1)}
+                className="text-teal-700"
+              >
+                <Plus size={18} />
+              </motion.button>
+            </div>
 
-</div>
+            <span className="text-xs text-slate-500">
+              {totalWeight >= 1000
+                ? `${(totalWeight / 1000).toFixed(2)} kg`
+                : `${totalWeight} g`}{" "}
+              total
+            </span>
+          </div>
+        </div>
+
+        {/* ---------- Total Price ---------- */}
+        <motion.div
+          layout
+          className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-100 rounded-xl p-4 flex items-center justify-between"
+        >
+          <span className="text-sm text-teal-700 font-medium">
+            Total Price
+          </span>
+
+          <AnimatePresence mode="popLayout">
+            <motion.span
+              key={totalPrice.toFixed(2)}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="text-xl font-extrabold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent"
+            >
+              ₹{totalPrice.toFixed(2)}
+            </motion.span>
+          </AnimatePresence>
+        </motion.div>
+
+        {/* ---------- Add to Cart ---------- */}
+        <motion.button
+          disabled={!fish.inStock || !isValid}
+          onClick={handleAddToCart}
+          whileHover={fish.inStock && isValid ? { scale: 1.03, y: -2 } : {}}
+          whileTap={fish.inStock && isValid ? { scale: 0.97 } : {}}
+          className={`relative w-full flex items-center justify-center gap-2 rounded-xl py-3 font-semibold transition overflow-hidden ${
+            added
+              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white"
+              : "bg-gradient-to-r from-[#082f49] to-teal-700 hover:from-teal-700 hover:to-cyan-600 disabled:from-slate-300 disabled:to-slate-300 text-white"
+          }`}
+        >
+          {/* Shine sweep */}
+          <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
+
+          <AnimatePresence mode="wait">
+            {added ? (
+              <motion.span
+                key="added"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                className="flex items-center gap-2"
+              >
+                <Check size={18} />
+                Added!
+              </motion.span>
+            ) : (
+              <motion.span
+                key="add"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center gap-2"
+              >
+                <ShoppingCart size={18} />
+                Add to Order
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
+
       </div>
-    </div>
+    </motion.div>
   );
 }
 

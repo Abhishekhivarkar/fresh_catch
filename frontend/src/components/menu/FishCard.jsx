@@ -11,6 +11,10 @@ const cutStyles = [
 ];
 
 function FishCard({ fish }) {
+  console.log("Fish:", fish.name);
+console.log("Individual Image:", fish.imageUrl);
+console.log("Category:", fish.fishCategory);
+console.log("Category Image:", fish.fishCategory?.imageUrl);
   const [weight, setWeight] = useState("200");
   const [unit, setUnit] = useState("g");
   const [quantity, setQuantity] = useState(1);

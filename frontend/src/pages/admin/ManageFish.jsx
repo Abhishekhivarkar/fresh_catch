@@ -1406,9 +1406,9 @@ function ManageFish() {
                           className="w-full border border-teal-100 bg-teal-50/30 rounded-xl p-3 mt-1 outline-none focus:border-teal-500 focus:ring-2 focus:ring-cyan-200 transition"
                         />
 
-                        <p className="text-xs text-slate-500 mt-1">
-                          Customer quantity ke according price automatically
-                          calculate hogi.
+                        <p className="text-xs text-red-500 mt-1">
+                          The price will be automatically calculated 
+                          according to customer quantity.
                         </p>
                       </div>
 
@@ -1423,8 +1423,8 @@ function ManageFish() {
                           onChange={handleChange}
                           className="w-full border border-teal-100 bg-teal-50/30 rounded-xl p-3 mt-1 outline-none focus:border-teal-500 focus:ring-2 focus:ring-cyan-200 transition"
                         >
-                          <option value="500g">500g</option>
-                          <option value="1kg">1kg</option>
+                          <option value="500g">Gram</option>
+                          <option value="1kg">Kilogram</option>
                         </select>
                       </div>
                     </div>
